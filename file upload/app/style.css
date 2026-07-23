@@ -1,0 +1,156 @@
+/* File Upload Vulnerability Lab - Coded by silvercat */
+:root {
+  --bg: #0a0e14;
+  --panel: #10151f;
+  --navy: #131c2e;
+  --red: #ff3b4e;
+  --red-dim: #7a1b26;
+  --green: #3ddc84;
+  --text: #c9d1d9;
+  --muted: #6b7686;
+  --border: #232b3a;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+}
+
+.wrap { max-width: 980px; margin: 0 auto; padding: 24px; }
+
+header.hero {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 16px;
+  margin-bottom: 20px;
+}
+
+header.hero h1 {
+  color: var(--red);
+  font-size: 22px;
+  margin: 0 0 4px 0;
+}
+
+header.hero .sub {
+  color: var(--muted);
+}
+
+.labnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 20px;
+}
+
+.labnav a {
+  color: var(--text);
+  background: var(--navy);
+  border: 1px solid var(--border);
+  padding: 6px 10px;
+  text-decoration: none;
+  border-radius: 3px;
+  font-size: 12px;
+}
+
+.labnav a:hover { border-color: var(--red); color: var(--red); }
+.labnav a.active { border-color: var(--red); color: var(--red); background: var(--red-dim); }
+.labnav a.home { color: var(--green); }
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.card h2 { color: var(--red); margin-top: 0; font-size: 17px; }
+.card h3 { color: var(--green); font-size: 14px; }
+
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-size: 11px;
+  margin-right: 6px;
+}
+.tag.vuln { background: var(--red-dim); color: #ffb3ba; }
+.tag.hint { background: #10202a; color: #7fd4e8; }
+
+input[type=file], input[type=text] {
+  background: #0d1219;
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 8px;
+  border-radius: 3px;
+  width: 100%;
+  margin: 8px 0;
+}
+
+button, input[type=submit] {
+  background: var(--red-dim);
+  color: #ffdde0;
+  border: 1px solid var(--red);
+  padding: 8px 16px;
+  border-radius: 3px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+button:hover { background: var(--red); color: #0a0e14; }
+
+.result {
+  border-left: 3px solid var(--green);
+  padding: 10px 14px;
+  background: #0d1912;
+  margin-top: 14px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.result.error {
+  border-left-color: var(--red);
+  background: #1a0e10;
+}
+
+.src-toggle {
+  display: inline-block;
+  margin-top: 10px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 12px;
+}
+.src-toggle:hover { color: var(--green); }
+
+.src-panel {
+  margin-top: 14px;
+  background: #0a0f16;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 14px;
+  overflow-x: auto;
+}
+.src-close { color: var(--red); text-decoration: none; font-size: 12px; }
+
+.filelist { list-style: none; padding: 0; }
+.filelist li {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+}
+.filelist a { color: var(--green); }
+
+footer {
+  color: var(--muted);
+  text-align: center;
+  padding: 24px 0;
+  font-size: 12px;
+}
+
+code, pre { color: #ffb3ba; }
