@@ -1,24 +1,15 @@
 #!/usr/bin/env bash
 #
 # file-upload-vuln-lab :: uninstall.sh
-# Coded by silvercat
+# Coded by silvercat · dual-platform (Debian/Kali/Ubuntu + Arch Linux)
 #
 # Reverses everything setup.sh did. By default it only removes what THIS
-# lab added (vhost, port entry, deployed files) and leaves apache2/php
-# installed, in case you use them for other things. Pass --purge to also
-# remove apache2 and php packages entirely.
-#
-# Usage:
-#   sudo ./uninstall.sh            # remove the lab only
-#   sudo ./uninstall.sh --purge    # also apt-get purge apache2/php
+# lab added (vhost, port entry, deployed files) and leaves apache/php
+# installed. Pass --purge to also remove apache and php packages entirely.
 
 set -euo pipefail
 
-MARKER="fileupload-vuln-lab"
-LAB_ROOT="/var/www/fileupload-lab"
-VHOST_CONF="/etc/apache2/sites-available/fileupload-lab.conf"
 PURGE=false
-
 for arg in "$@"; do
   [[ "$arg" == "--purge" ]] && PURGE=true
 done
@@ -28,40 +19,83 @@ if [[ $EUID -ne 0 ]]; then
   exit 1
 fi
 
+# ── Distro detection ─────────────────────────────────────────────────
+if grep -qi 'arch' /etc/os-release 2>/dev/null; then
+  DISTRO="arch"
+else
+  DISTRO="debian"
+fi
+echo "[*] Detected $DISTRO-based system"
+
+MARKER="# fileupload-vuln-lab"
+LAB_ROOT="/var/www/fileupload-lab"
+
 echo "[*] Tearing down file-upload-vuln-lab..."
 
-if [[ -f "$VHOST_CONF" ]]; then
-  echo "[*] Disabling site..."
-  a2dissite fileupload-lab.conf >/dev/null 2>&1 || true
-  rm -f "$VHOST_CONF"
-fi
+case "$DISTRO" in
+  arch)
+    HTTPD_CONF="/etc/httpd/conf/httpd.conf"
+    VHOST_CONF="/etc/httpd/conf/extra/fileupload-lab.conf"
 
-if [[ -f /etc/apache2/ports.conf ]]; then
-  echo "[*] Removing lab port entry from ports.conf..."
-  sed -i "/# $MARKER/d" /etc/apache2/ports.conf
-fi
+    # Remove vhost include
+    if grep -q 'fileupload-lab.conf' "$HTTPD_CONF" 2>/dev/null; then
+      sed -i '/fileupload-lab.conf/d' "$HTTPD_CONF"
+    fi
 
+    # Remove lab port from httpd.conf (find it near other Listen lines)
+    if [[ -f "$VHOST_CONF" ]]; then
+      LAB_PORT="$(grep -oP '(?<=:\*)\d+' "$VHOST_CONF" 2>/dev/null || echo "8082")"
+      sed -i "/^Listen $LAB_PORT$/d" "$HTTPD_CONF" 2>/dev/null || true
+    fi
+
+    [[ -f "$VHOST_CONF" ]] && rm -f "$VHOST_CONF" && echo "[*] Removed vhost config"
+    SVCS="httpd"
+    ;;
+  debian)
+    VHOST_CONF="/etc/apache2/sites-available/fileupload-lab.conf"
+
+    if [[ -f "$VHOST_CONF" ]]; then
+      a2dissite fileupload-lab.conf >/dev/null 2>&1 || true
+      rm -f "$VHOST_CONF"
+      echo "[*] Removed vhost config"
+    fi
+
+    # Remove lab port entry from ports.conf
+    if [[ -f /etc/apache2/ports.conf ]]; then
+      LAB_PORT="$(grep -oP '(?<=:\*)\d+' "$VHOST_CONF" 2>/dev/null || echo "8082")"
+      sed -i "/^Listen $LAB_PORT$/d" /etc/apache2/ports.conf 2>/dev/null || true
+    fi
+
+    SVCS="apache2"
+    ;;
+esac
+
+# Remove deployed app
 if [[ -d "$LAB_ROOT" ]]; then
-  echo "[*] Removing deployed app at $LAB_ROOT ..."
   rm -rf "$LAB_ROOT"
+  echo "[*] Removed $LAB_ROOT"
 fi
 
-echo "[*] Reloading apache2 (if running)..."
-systemctl restart apache2 2>/dev/null || true
+echo "[*] Restarting $SVCS..."
+systemctl restart "$SVCS" 2>/dev/null || true
 
 if $PURGE; then
-  echo "[*] --purge given: removing apache2 + php packages entirely..."
-  export DEBIAN_FRONTEND=noninteractive
-  apt-get purge -y apache2 apache2-utils apache2-bin libapache2-mod-php php php-cli php-common >/dev/null || true
-  apt-get autoremove -y >/dev/null || true
-  echo "[*] apache2/php purged."
+  echo "[*] --purge given: removing apache + php packages..."
+  if [[ "$DISTRO" == "arch" ]]; then
+    pacman -Rns --noconfirm apache php php-apache 2>/dev/null || true
+  else
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get purge -y apache2 apache2-utils apache2-bin libapache2-mod-php php php-cli php-common >/dev/null || true
+    apt-get autoremove -y >/dev/null || true
+  fi
+  echo "[*] Packages purged."
 fi
 
 echo
 echo "=================================================================="
 echo " file-upload-vuln-lab has been removed."
 if ! $PURGE; then
-  echo " apache2/php were left installed. Re-run with --purge to remove"
+  echo " apache/php were left installed. Re-run with --purge to remove"
   echo " them too."
 fi
 echo "=================================================================="

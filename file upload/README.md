@@ -13,7 +13,7 @@ exact vulnerable PHP alongside the exploit.
 
 ## Requirements
 
-- A Debian/Ubuntu/Kali box (uses `apt`)
+- A Debian/Ubuntu/Kali box (uses `apt`) **or** Arch Linux (uses `pacman`)
 - Root/sudo
 
 ## Setup
@@ -22,6 +22,8 @@ exact vulnerable PHP alongside the exploit.
 chmod +x setup.sh uninstall.sh
 sudo ./setup.sh
 ```
+
+The script auto-detects your distro — no flags needed.
 
 By default this stands the lab up on **port 8082** on its own vhost, so it
 won't collide with anything else on the box. Override the port if you like:
